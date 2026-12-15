@@ -664,7 +664,7 @@
             .limit(1);
 
         if (!error && data) {
-            const siguiente = data.length > 0 ? data[0].consecutivo + 1 : 1;
+            const siguiente = data.length > 0 ? data[0].consecutivo + 1501 : 1;
             document.getElementById('numeroRecibo').textContent = 'N° ' + String(siguiente).padStart(4, '0');
         }
     }
