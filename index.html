@@ -432,9 +432,9 @@
     // ==========================================
     // 1. CONFIGURACIÓN DE SUPABASE (REEMPLAZAR)
     // ==========================================
-    const SUPABASE_URL = 'https://lgbqnlwkeosyjvfwhomb.supabase.co/rest/v1/';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnYnFubHdrZW9zeWp2Zndob21iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzE3MTAsImV4cCI6MjA5NTI0NzcxMH0.YBKF5gEUttY2yYcaDw68J_SoIOefjVxzVaMiDyCpgQc';
-
+    const SUPABASE_URL = 'https://lgbqnlwkeosyjvfwhomb.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnYnFubHdrZW9zeWp2Zndob21iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzcxMTAsImV4cCI6MjA5NTI1MzExMH0.YBKF5gEUttY2yYcaDw68J_SoIOefjVxzVaMiDyCpgQc';
+    
     let supabaseClient = null;
     if (SUPABASE_URL !== 'https://TU-PROYECTO.supabase.co') {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
