@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Recibos de Caja</title>
-    <!-- SDK Oficial de Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
@@ -27,22 +26,57 @@
             padding: 20px;
         }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
+        /* Pantalla de Login */
+        .login-wrapper {
+            max-width: 400px;
+            margin: 80px auto;
+            background: #fff;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            border-top: 6px solid var(--primary);
         }
 
-        /* Panel de Configuración rápida */
-        .config-banner {
-            background: #fef3c7;
-            border: 1px solid #f59e0b;
-            padding: 12px 16px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 0.9rem;
+        .login-wrapper h2 {
+            margin: 0 0 8px 0;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        .login-wrapper p {
+            margin: 0 0 24px 0;
+            font-size: 0.88rem;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .login-error {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        /* Barra superior de sesión */
+        .top-bar {
+            max-width: 900px;
+            margin: 0 auto 15px auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            background: #fff;
+            padding: 10px 18px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            font-size: 0.88rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
         }
 
         /* Estilo del Documento / Recibo */
@@ -54,7 +88,6 @@
             border-top: 6px solid var(--primary);
         }
 
-        /* Encabezado de la Entidad */
         .receipt-header {
             display: flex;
             justify-content: space-between;
@@ -79,7 +112,6 @@
             text-align: center;
             cursor: pointer;
             overflow: hidden;
-            position: relative;
         }
 
         .logo-box img {
@@ -133,7 +165,6 @@
             font-size: 0.75rem;
             font-weight: 700;
             color: var(--primary);
-            letter-spacing: 0.5px;
         }
 
         .receipt-number-box strong {
@@ -141,7 +172,6 @@
             color: #dc2626;
         }
 
-        /* Grid del Formulario */
         .form-grid {
             display: grid;
             grid-template-columns: repeat(12, 1fr);
@@ -156,6 +186,7 @@
         .form-group {
             display: flex;
             flex-direction: column;
+            margin-bottom: 12px;
         }
 
         label {
@@ -184,7 +215,6 @@
         input[readonly] {
             background-color: #f8fafc;
             font-weight: 600;
-            color: #1e293b;
         }
 
         .valor-highlight {
@@ -193,7 +223,6 @@
             color: var(--primary);
         }
 
-        /* Firmas */
         .signatures {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -209,7 +238,6 @@
             color: #475569;
         }
 
-        /* Botones */
         .actions {
             margin-top: 25px;
             display: flex;
@@ -218,7 +246,7 @@
         }
 
         button {
-            padding: 12px 22px;
+            padding: 11px 20px;
             border: none;
             border-radius: 6px;
             font-weight: 600;
@@ -232,21 +260,20 @@
             color: white;
         }
 
-        .btn-primary:hover {
-            opacity: 0.92;
-            transform: translateY(-1px);
-        }
+        .btn-primary:hover { opacity: 0.92; }
 
         .btn-secondary {
             background: #e2e8f0;
             color: #1e293b;
         }
 
-        .btn-secondary:hover {
-            background: #cbd5e1;
+        .btn-danger {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 6px 12px;
+            font-size: 0.85rem;
         }
 
-        /* Tabla de Historial */
         .history-section {
             margin-top: 35px;
             background: #fff;
@@ -274,24 +301,16 @@
             color: #475569;
         }
 
-        /* Estilos exclusivos para Impresión / PDF */
         @media print {
-            body {
-                background: #fff;
-                padding: 0;
-            }
-            .no-print, .actions, .history-section, .config-banner {
-                display: none !important;
-            }
+            body { background: #fff; padding: 0; }
+            .no-print, .actions, .history-section, .top-bar { display: none !important; }
             .receipt-card {
                 box-shadow: none;
                 border: 1px solid #94a3b8;
                 border-top: 6px solid var(--primary);
                 padding: 20px;
             }
-            .logo-box {
-                border: none;
-            }
+            .logo-box { border: none; }
             input, textarea, select {
                 border: none;
                 border-bottom: 1px solid #cbd5e1;
@@ -303,161 +322,232 @@
 </head>
 <body>
 
-<div class="container">
-    <!-- Aviso de configuración -->
-    <div class="config-banner no-print" id="configBanner">
-        <span>⚠️ <strong>Estado Supabase:</strong> Configura tus credenciales en el código JS (líneas 293-294) para activar el guardado en la nube.</span>
+<!-- VISTA 1: FORMULARIO DE INICIO DE SESIÓN -->
+<div id="loginView" class="login-wrapper">
+    <h2>Acceso Corporativo</h2>
+    <p>Inicia sesión para emitir y consultar recibos de caja</p>
+    <div id="loginError" class="login-error"></div>
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="loginEmail">Correo Electrónico</label>
+            <input type="email" id="loginEmail" placeholder="usuario@empresa.com" required>
+        </div>
+        <div class="form-group">
+            <label for="loginPassword">Contraseña</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;" id="btnLogin">Ingresar al Sistema</button>
+    </form>
+</div>
+
+<!-- VISTA 2: APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) -->
+<div id="appView" style="display: none;">
+    <div class="top-bar no-print">
+        <span>👤 Sesión activa: <strong id="userEmailDisplay"></strong></span>
+        <button type="button" class="btn-danger" onclick="cerrarSesion()">Cerrar Sesión</button>
     </div>
 
-    <!-- RECIBO DE CAJA -->
-    <div class="receipt-card" id="printableArea">
-        <div class="receipt-header">
-            <!-- Espacio para Logo (Click para cargar imagen local o fija tu URL en el src) -->
-            <div class="logo-box" onclick="document.getElementById('logoInput').click()" title="Haz clic para subir el logo">
-                <img id="logoPreview" src="logo.jpeg" alt="Logo Entidad">
-                <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="cargarLogo(event)">
+    <div class="container">
+        <div class="receipt-card" id="printableArea">
+            <div class="receipt-header">
+                <div class="logo-box" onclick="document.getElementById('logoInput').click()" title="Haz clic para subir el logo">
+                    <img id="logoPreview" src="logo.jpeg" alt="Logo Entidad">
+                    <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="cargarLogo(event)">
+                </div>
+
+                <div class="company-info">
+                    <input type="text" class="company-name" value="Soluciones Financieras Solfi S.A.S.">
+                    <input type="text" class="company-sub" value="NIT: 901.239.430-1 | Régimen Común">
+                    <input type="text" class="company-sub" value="Calrrera 3 # 11 -32 Ed Zaccour Of 430, Cali - Colombia | Tel: (602) 395-7251">
+                    <input type="text" class="company-sub" value="contacto@solfisas.com | www.solfisas.com">
+                </div>
+
+                <div class="receipt-number-box">
+                    <span>RECIBO DE CAJA</span>
+                    <strong id="numeroRecibo">N° 1501</strong>
+                </div>
             </div>
 
-            <!-- Datos de la Entidad (Editables directamente o fijos en value) -->
-            <div class="company-info">
-                <input type="text" class="company-name" value="Soluciones Financieras Solfi SAS." placeholder="Nombre de la Entidad">
-                <input type="text" class="company-sub" value="NIT: 901.239.430-1 | Régimen Común" placeholder="NIT / Identificación">
-                <input type="text" class="company-sub" value="Carrera 3 # 11-32 Ed Zaccour Of 430, Cali - Colombia | Tel: (602) 395-7251" placeholder="Dirección y Teléfono">
-                <input type="text" class="company-sub" value="contacto@solfisas.com | www.solfisas.com" placeholder="Correo / Web">
-            </div>
+            <form id="reciboForm">
+                <div class="form-grid">
+                    <div class="form-group col-4">
+                        <label for="ciudad">Ciudad</label>
+                        <input type="text" id="ciudad" value="Cali" required onblur="formatearNombrePropio(this)">
+                    </div>
 
-            <!-- Consecutivo -->
-            <div class="receipt-number-box">
-                <span>RECIBO DE CAJA</span>
-                <strong id="numeroRecibo">N° 1501</strong>
-            </div>
+                    <div class="form-group col-4">
+                        <label for="fecha">Fecha</label>
+                        <input type="date" id="fecha" required>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="valorCop">Valor en COP ($)</label>
+                        <input type="text" inputmode="numeric" id="valorCop" class="valor-highlight" placeholder="$ 0" required oninput="formatearMonedaYLetras(this)">
+                    </div>
+
+                    <div class="form-group col-8">
+                        <label for="recibidoDe">Recibido de (Nombre / Razón Social)</label>
+                        <input type="text" id="recibidoDe" placeholder="Ej: Juan Carlos Pérez Gómez" required onblur="formatearNombrePropio(this)">
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="ccNit">CC / NIT</label>
+                        <input type="text" id="ccNit" placeholder="Ej: 1.144.000.000" required>
+                    </div>
+
+                    <div class="form-group col-12">
+                        <label for="valorLetras">La suma de (en letras - Automático)</label>
+                        <input type="text" id="valorLetras" readonly placeholder="CERO PESOS M/CTE">
+                    </div>
+
+                    <div class="form-group col-8">
+                        <label for="concepto">Por concepto de</label>
+                        <textarea id="concepto" rows="2" placeholder="Detalle del pago, abono, factura o servicio..." required></textarea>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="metodoPago">Forma de Pago</label>
+                        <select id="metodoPago">
+                            <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Consignación">Consignación</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Nequi / Daviplata">Nequi / Daviplata</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="signatures">
+                    <div class="sig-line">
+                        <strong>Firma y Sello Entidad</strong><br>
+                        Elaborado por: <span id="firmaUsuario">______________________</span>
+                    </div>
+                    <div class="sig-line">
+                        <strong>Firma y C.C. / NIT Quien Entrega</strong><br>
+                        Recibí conforme
+                    </div>
+                </div>
+
+                <div class="actions no-print">
+                    <button type="button" class="btn-secondary" onclick="limpiarFormulario()">Nuevo / Limpiar</button>
+                    <button type="button" class="btn-secondary" onclick="window.print()">Solo Imprimir / PDF</button>
+                    <button type="submit" class="btn-primary" id="btnGuardar">💾 Guardar en Supabase y Generar PDF</button>
+                </div>
+            </form>
         </div>
 
-        <form id="reciboForm">
-            <div class="form-grid">
-                <div class="form-group col-4">
-                    <label for="ciudad">Ciudad</label>
-                    <input type="text" id="ciudad" value="Cali" required onblur="formatearNombrePropio(this)">
-                </div>
-
-                <div class="form-group col-4">
-                    <label for="fecha">Fecha</label>
-                    <input type="date" id="fecha" required>
-                </div>
-
-                <div class="form-group col-4">
-                    <label for="valorCop">Valor en COP ($)</label>
-                    <input type="number" id="valorCop" class="valor-highlight" placeholder="0" min="1" step="any" required oninput="actualizarValorLetras()">
-                </div>
-
-                <div class="form-group col-8">
-                    <label for="recibidoDe">Recibido de (Nombre / Razón Social)</label>
-                    <input type="text" id="recibidoDe" placeholder="Ej: Juan Carlos Pérez Gómez" required onblur="formatearNombrePropio(this)">
-                </div>
-
-                <div class="form-group col-4">
-                    <label for="ccNit">CC / NIT</label>
-                    <input type="text" id="ccNit" placeholder="Ej: 1.144.000.000" required>
-                </div>
-
-                <div class="form-group col-12">
-                    <label for="valorLetras">La suma de (en letras - Automático)</label>
-                    <input type="text" id="valorLetras" readonly placeholder="CERO PESOS M/CTE">
-                </div>
-
-                <div class="form-group col-8">
-                    <label for="concepto">Por concepto de</label>
-                    <textarea id="concepto" rows="2" placeholder="Detalle del pago, abono, factura o servicio..." required></textarea>
-                </div>
-
-                <div class="form-group col-4">
-                    <label for="metodoPago">Forma de Pago</label>
-                    <select id="metodoPago">
-                        <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-                        <option value="Efectivo">Efectivo</option>
-                        <option value="Consignación">Consignación</option>
-                        <option value="Cheque">Cheque</option>
-                        <option value="Nequi / Daviplata">Nequi / Daviplata</option>
-                    </select>
-                </div>
+        <div class="history-section no-print">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin:0; color: var(--primary);">Últimos Recibos Registrados</h3>
+                <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" onclick="cargarHistorial()">↻ Actualizar</button>
             </div>
-
-            <div class="signatures">
-                <div class="sig-line">
-                    <strong>Firma y Sello Entidad</strong><br>
-                    Elaborado por: ______________________
-                </div>
-                <div class="sig-line">
-                    <strong>Firma y C.C. / NIT Quien Entrega</strong><br>
-                    Recibí conforme
-                </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>Fecha</th>
+                            <th>Recibido de</th>
+                            <th>CC/NIT</th>
+                            <th>Concepto</th>
+                            <th>Valor COP</th>
+                            <th>Emitido por</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaHistorial"></tbody>
+                </table>
             </div>
-
-            <div class="actions no-print">
-                <button type="button" class="btn-secondary" onclick="limpiarFormulario()">Nuevo / Limpiar</button>
-                <button type="button" class="btn-secondary" onclick="window.print()">Solo Imprimir / PDF</button>
-                <button type="submit" class="btn-primary" id="btnGuardar">💾 Guardar en Supabase y Generar PDF</button>
-            </div>
-        </form>
-    </div>
-
-    <!-- HISTORIAL DE RECIBOS EN SUPABASE -->
-    <div class="history-section no-print">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin:0; color: var(--primary);">Últimos Recibos Registrados (Supabase)</h3>
-            <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" onclick="cargarHistorial()">↻ Actualizar</button>
-        </div>
-        <div style="overflow-x: auto;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>N°</th>
-                        <th>Fecha</th>
-                        <th>Recibido de</th>
-                        <th>CC/NIT</th>
-                        <th>Concepto</th>
-                        <th>Valor COP</th>
-                        <th>Acción</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaHistorial">
-                    <tr><td colspan="7" style="text-align:center; color:#64748b;">Conecta tu URL y Anon Key de Supabase para visualizar registros.</td></tr>
-                </tbody>
-            </table>
         </div>
     </div>
 </div>
 
 <script>
     // ==========================================
-    // 1. CONFIGURACIÓN DE SUPABASE (REEMPLAZAR)
+    // 1. CONFIGURACIÓN DE SUPABASE (URL LIMPIA)
     // ==========================================
     const SUPABASE_URL = 'https://lgbqnlwkeosyjvfwhomb.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnYnFubHdrZW9zeWp2Zndob21iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzcxMTAsImV4cCI6MjA5NTI1MzExMH0.YBKF5gEUttY2yYcaDw68J_SoIOefjVxzVaMiDyCpgQc';
-    
-    let supabaseClient = null;
-    if (SUPABASE_URL !== 'https://TU-PROYECTO.supabase.co') {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        document.getElementById('configBanner').style.display = 'none';
+    const SUPABASE_ANON_KEY = 'sb_publishable_WZSiY4uUufCbH8wLVjh4ng___PKuYkp';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let usuarioActual = null;
+
+    // ==========================================
+    // 2. GESTIÓN DE AUTENTICACIÓN (SUPABASE AUTH)
+    // ==========================================
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (session && session.user) {
+            usuarioActual = session.user;
+            document.getElementById('loginView').style.display = 'none';
+            document.getElementById('appView').style.display = 'block';
+            document.getElementById('userEmailDisplay').textContent = usuarioActual.email;
+            document.getElementById('firmaUsuario').textContent = usuarioActual.email;
+            
+            document.getElementById('fecha').valueAsDate = new Date();
+            obtenerSiguienteConsecutivo();
+            cargarHistorial();
+        } else {
+            usuarioActual = null;
+            document.getElementById('loginView').style.display = 'block';
+            document.getElementById('appView').style.display = 'none';
+        }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const errorBox = document.getElementById('loginError');
+        const btn = document.getElementById('btnLogin');
+
+        errorBox.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Verificando...';
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: email,
+            password: password
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Ingresar al Sistema';
+
+        if (error) {
+            errorBox.textContent = 'Error de acceso: ' + error.message;
+            errorBox.style.display = 'block';
+        }
+    });
+
+    async function cerrarSesion() {
+        await supabaseClient.auth.signOut();
     }
 
-    // Inicializar fecha actual
-    document.getElementById('fecha').valueAsDate = new Date();
+    // ==========================================
+    // 3. FORMATO MONEDA Y CONVERSOR A LETRAS (COP)
+    // ==========================================
+    function obtenerValorNumerico() {
+        const raw = document.getElementById('valorCop').value.replace(/\D/g, '');
+        return raw ? parseInt(raw, 10) : 0;
+    }
 
-    // ==========================================
-    // 2. CONVERSOR DE NÚMEROS A LETRAS (COP)
-    // ==========================================
+    function formatoPesos(numero) {
+        if (!numero || numero === 0) return '';
+        return '$ ' + Number(numero).toLocaleString('es-CO');
+    }
+
+    function formatearMonedaYLetras(input) {
+        const limpio = input.value.replace(/\D/g, '');
+        const numero = limpio ? parseInt(limpio, 10) : 0;
+        input.value = numero > 0 ? formatoPesos(numero) : '';
+        document.getElementById('valorLetras').value = numeroALetras(numero);
+    }
+
     function Unidades(num) {
         switch(num) {
-            case 1: return 'UN';
-            case 2: return 'DOS';
-            case 3: return 'TRES';
-            case 4: return 'CUATRO';
-            case 5: return 'CINCO';
-            case 6: return 'SEIS';
-            case 7: return 'SIETE';
-            case 8: return 'OCHO';
-            case 9: return 'NUEVE';
+            case 1: return 'UN'; case 2: return 'DOS'; case 3: return 'TRES';
+            case 4: return 'CUATRO'; case 5: return 'CINCO'; case 6: return 'SEIS';
+            case 7: return 'SIETE'; case 8: return 'OCHO'; case 9: return 'NUEVE';
         }
         return '';
     }
@@ -468,16 +558,11 @@
         switch(decena) {
             case 1:
                 switch(unidad) {
-                    case 0: return 'DIEZ';
-                    case 1: return 'ONCE';
-                    case 2: return 'DOCE';
-                    case 3: return 'TRECE';
-                    case 4: return 'CATORCE';
-                    case 5: return 'QUINCE';
+                    case 0: return 'DIEZ'; case 1: return 'ONCE'; case 2: return 'DOCE';
+                    case 3: return 'TRECE'; case 4: return 'CATORCE'; case 5: return 'QUINCE';
                     default: return 'DIECI' + Unidades(unidad);
                 }
-            case 2:
-                return unidad === 0 ? 'VEINTE' : 'VEINTI' + Unidades(unidad);
+            case 2: return unidad === 0 ? 'VEINTE' : 'VEINTI' + Unidades(unidad);
             case 3: return DecenasY('TREINTA', unidad);
             case 4: return DecenasY('CUARENTA', unidad);
             case 5: return DecenasY('CINCUENTA', unidad);
@@ -497,8 +582,7 @@
         let centenas = Math.floor(num / 100);
         let decenas = num - (centenas * 100);
         switch(centenas) {
-            case 1:
-                return decenas > 0 ? 'CIENTO ' + Decenas(decenas) : 'CIEN';
+            case 1: return decenas > 0 ? 'CIENTO ' + Decenas(decenas) : 'CIEN';
             case 2: return 'DOSCIENTOS ' + Decenas(decenas);
             case 3: return 'TRESCIENTOS ' + Decenas(decenas);
             case 4: return 'CUATROCIENTOS ' + Decenas(decenas);
@@ -513,19 +597,12 @@
 
     function Seccion(num, divisor, strSingular, strPlural) {
         let cientos = Math.floor(num / divisor);
-        let resto = num - (cientos * divisor);
-        let letras = '';
-        if (cientos > 0) {
-            letras = cientos > 1 ? Centenas(cientos) + ' ' + strPlural : strSingular;
-        }
-        if (resto > 0) letras += '';
-        return letras;
+        return cientos > 0 ? (cientos > 1 ? Centenas(cientos) + ' ' + strPlural : strSingular) : '';
     }
 
     function Miles(num) {
         let divisor = 1000;
-        let cientos = Math.floor(num / divisor);
-        let resto = num - (cientos * divisor);
+        let resto = num - (Math.floor(num / divisor) * divisor);
         let strMiles = Seccion(num, divisor, 'UN MIL', 'MIL');
         let strCentenas = Centenas(resto);
         return strMiles === '' ? strCentenas : (strMiles + ' ' + strCentenas).trim();
@@ -550,18 +627,11 @@
         return Millones(enteros) + ' PESOS M/CTE';
     }
 
-    function actualizarValorLetras() {
-        const val = parseFloat(document.getElementById('valorCop').value) || 0;
-        document.getElementById('valorLetras').value = numeroALetras(val);
-    }
-
     // ==========================================
-    // 3. UTILIDADES DE INTERFAZ Y LOGO
+    // 4. UTILIDADES Y OPERACIONES DE BASE DE DATOS
     // ==========================================
     function formatearNombrePropio(input) {
-        input.value = input.value
-            .toLowerCase()
-            .replace(/(?:^|\s)\S/g, a => a.toUpperCase());
+        input.value = input.value.toLowerCase().replace(/(?:^|\s)\S/g, a => a.toUpperCase());
     }
 
     function cargarLogo(event) {
@@ -586,11 +656,7 @@
         obtenerSiguienteConsecutivo();
     }
 
-    // ==========================================
-    // 4. OPERACIONES CON SUPABASE
-    // ==========================================
     async function obtenerSiguienteConsecutivo() {
-        if (!supabaseClient) return;
         const { data, error } = await supabaseClient
             .from('recibos_caja')
             .select('consecutivo')
@@ -606,22 +672,23 @@
     document.getElementById('reciboForm').addEventListener('submit', async function(e) {
         e.preventDefault();
 
+        const valorNumerico = obtenerValorNumerico();
+        if (valorNumerico <= 0) {
+            alert('Por favor ingresa un valor válido mayor a $ 0.');
+            return;
+        }
+
         const payload = {
             ciudad: document.getElementById('ciudad').value.trim(),
             fecha: document.getElementById('fecha').value,
-            valor_cop: parseFloat(document.getElementById('valorCop').value),
+            valor_cop: valorNumerico,
             valor_letras: document.getElementById('valorLetras').value,
             recibido_de: document.getElementById('recibidoDe').value.trim(),
             cc_nit: document.getElementById('ccNit').value.trim(),
             concepto: document.getElementById('concepto').value.trim(),
-            metodo_pago: document.getElementById('metodoPago').value
+            metodo_pago: document.getElementById('metodoPago').value,
+            creado_por: usuarioActual ? usuarioActual.email : 'Desconocido'
         };
-
-        if (!supabaseClient) {
-            alert('Aún no has configurado la URL y Anon Key de Supabase. Se abrirá la vista de impresión local.');
-            window.print();
-            return;
-        }
 
         const btn = document.getElementById('btnGuardar');
         btn.disabled = true;
@@ -644,25 +711,22 @@
             const consecutivoReal = String(data[0].consecutivo).padStart(4, '0');
             document.getElementById('numeroRecibo').textContent = 'N° ' + consecutivoReal;
             await cargarHistorial();
-            setTimeout(() => {
-                window.print();
-            }, 300);
+            setTimeout(() => window.print(), 300);
         }
     });
 
     async function cargarHistorial() {
-        if (!supabaseClient) return;
         const { data, error } = await supabaseClient
             .from('recibos_caja')
             .select('*')
             .order('consecutivo', { ascending: false })
-            .limit(10);
+            .limit(15);
 
         if (error) return;
 
         const tbody = document.getElementById('tablaHistorial');
         if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay recibos registrados aún.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay recibos registrados aún.</td></tr>';
             return;
         }
 
@@ -672,8 +736,9 @@
                 <td>${r.fecha}</td>
                 <td>${r.recibido_de}</td>
                 <td>${r.cc_nit}</td>
-                <td>${r.concepto.substring(0, 35)}${r.concepto.length > 35 ? '...' : ''}</td>
-                <td>$${Number(r.valor_cop).toLocaleString('es-CO')}</td>
+                <td>${r.concepto.substring(0, 30)}${r.concepto.length > 30 ? '...' : ''}</td>
+                <td>$ ${Number(r.valor_cop).toLocaleString('es-CO')}</td>
+                <td style="font-size:0.8rem; color:#64748b;">${r.creado_por || '-'}</td>
                 <td><button type="button" class="btn-secondary" style="padding:4px 8px; font-size:0.8rem;" onclick='reimprimir(${JSON.stringify(r)})'>PDF</button></td>
             </tr>
         `).join('');
@@ -683,19 +748,14 @@
         document.getElementById('numeroRecibo').textContent = 'N° ' + String(recibo.consecutivo).padStart(4, '0');
         document.getElementById('ciudad').value = recibo.ciudad;
         document.getElementById('fecha').value = recibo.fecha;
-        document.getElementById('valorCop').value = recibo.valor_cop;
+        document.getElementById('valorCop').value = formatoPesos(recibo.valor_cop);
         document.getElementById('valorLetras').value = recibo.valor_letras;
         document.getElementById('recibidoDe').value = recibo.recibido_de;
         document.getElementById('ccNit').value = recibo.cc_nit;
         document.getElementById('concepto').value = recibo.concepto;
         document.getElementById('metodoPago').value = recibo.metodo_pago || 'Transferencia Bancaria';
+        document.getElementById('firmaUsuario').textContent = recibo.creado_por || usuarioActual.email;
         window.print();
-    }
-
-    // Cargar datos al iniciar
-    if (supabaseClient) {
-        obtenerSiguienteConsecutivo();
-        cargarHistorial();
     }
 </script>
 </body>
