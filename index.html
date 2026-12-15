@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Recibos de Caja</title>
+    <!-- SDK Oficial de Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #4f46e5;
+            --bg-body: #f1f5f9;
+            --border-color: #cbd5e1;
+            --text-dark: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Panel de Configuración rápida */
+        .config-banner {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Estilo del Documento / Recibo */
+        .receipt-card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 35px;
+            border-top: 6px solid var(--primary);
+        }
+
+        /* Encabezado de la Entidad */
+        .receipt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+            gap: 20px;
+        }
+
+        .logo-box {
+            width: 180px;
+            height: 85px;
+            border: 2px dashed #94a3b8;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-size: 0.8rem;
+            text-align: center;
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .logo-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .company-info {
+            flex: 1;
+            text-align: center;
+        }
+
+        .company-info input {
+            text-align: center;
+            border: 1px dashed transparent;
+            width: 100%;
+            background: transparent;
+        }
+
+        .company-info input:hover, .company-info input:focus {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+            outline: none;
+        }
+
+        .company-name {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .company-sub {
+            font-size: 0.85rem;
+            color: #475569;
+            margin-top: 3px;
+        }
+
+        .receipt-number-box {
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            padding: 10px 18px;
+            text-align: center;
+            min-width: 150px;
+            background: #f8fafc;
+        }
+
+        .receipt-number-box span {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+        }
+
+        .receipt-number-box strong {
+            font-size: 1.4rem;
+            color: #dc2626;
+        }
+
+        /* Grid del Formulario */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 16px;
+        }
+
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        input, textarea, select {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            background: #fff;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        input[readonly] {
+            background-color: #f8fafc;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .valor-highlight {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Firmas */
+        .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 45px;
+            padding-top: 15px;
+        }
+
+        .sig-line {
+            border-top: 1px solid #334155;
+            padding-top: 8px;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+
+        /* Botones */
+        .actions {
+            margin-top: 25px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        /* Tabla de Historial */
+        .history-section {
+            margin-top: 35px;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        /* Estilos exclusivos para Impresión / PDF */
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+            .no-print, .actions, .history-section, .config-banner {
+                display: none !important;
+            }
+            .receipt-card {
+                box-shadow: none;
+                border: 1px solid #94a3b8;
+                border-top: 6px solid var(--primary);
+                padding: 20px;
+            }
+            .logo-box {
+                border: none;
+            }
+            input, textarea, select {
+                border: none;
+                border-bottom: 1px solid #cbd5e1;
+                border-radius: 0;
+                padding: 4px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Aviso de configuración -->
+    <div class="config-banner no-print" id="configBanner">
+        <span>⚠️ <strong>Estado Supabase:</strong> Configura tus credenciales en el código JS (líneas 293-294) para activar el guardado en la nube.</span>
+    </div>
+
+    <!-- RECIBO DE CAJA -->
+    <div class="receipt-card" id="printableArea">
+        <div class="receipt-header">
+            <!-- Espacio para Logo (Click para cargar imagen local o fija tu URL en el src) -->
+            <div class="logo-box" onclick="document.getElementById('logoInput').click()" title="Haz clic para subir el logo">
+                <img id="logoPreview" src="logo.jpeg" alt="Logo Entidad">
+                <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="cargarLogo(event)">
+            </div>
+
+            <!-- Datos de la Entidad (Editables directamente o fijos en value) -->
+            <div class="company-info">
+                <input type="text" class="company-name" value="Soluciones Financieras Solfi SAS." placeholder="Nombre de la Entidad">
+                <input type="text" class="company-sub" value="NIT: 901.239.430-1 | Régimen Común" placeholder="NIT / Identificación">
+                <input type="text" class="company-sub" value="Carrera 3 # 11-32 Ed Zaccour Of 430, Cali - Colombia | Tel: (602) 395-7251" placeholder="Dirección y Teléfono">
+                <input type="text" class="company-sub" value="contacto@solfisas.com | www.solfisas.com" placeholder="Correo / Web">
+            </div>
+
+            <!-- Consecutivo -->
+            <div class="receipt-number-box">
+                <span>RECIBO DE CAJA</span>
+                <strong id="numeroRecibo">N° 1501</strong>
+            </div>
+        </div>
+
+        <form id="reciboForm">
+            <div class="form-grid">
+                <div class="form-group col-4">
+                    <label for="ciudad">Ciudad</label>
+                    <input type="text" id="ciudad" value="Cali" required onblur="formatearNombrePropio(this)">
+                </div>
+
+                <div class="form-group col-4">
+                    <label for="fecha">Fecha</label>
+                    <input type="date" id="fecha" required>
+                </div>
+
+                <div class="form-group col-4">
+                    <label for="valorCop">Valor en COP ($)</label>
+                    <input type="number" id="valorCop" class="valor-highlight" placeholder="0" min="1" step="any" required oninput="actualizarValorLetras()">
+                </div>
+
+                <div class="form-group col-8">
+                    <label for="recibidoDe">Recibido de (Nombre / Razón Social)</label>
+                    <input type="text" id="recibidoDe" placeholder="Ej: Juan Carlos Pérez Gómez" required onblur="formatearNombrePropio(this)">
+                </div>
+
+                <div class="form-group col-4">
+                    <label for="ccNit">CC / NIT</label>
+                    <input type="text" id="ccNit" placeholder="Ej: 1.144.000.000" required>
+                </div>
+
+                <div class="form-group col-12">
+                    <label for="valorLetras">La suma de (en letras - Automático)</label>
+                    <input type="text" id="valorLetras" readonly placeholder="CERO PESOS M/CTE">
+                </div>
+
+                <div class="form-group col-8">
+                    <label for="concepto">Por concepto de</label>
+                    <textarea id="concepto" rows="2" placeholder="Detalle del pago, abono, factura o servicio..." required></textarea>
+                </div>
+
+                <div class="form-group col-4">
+                    <label for="metodoPago">Forma de Pago</label>
+                    <select id="metodoPago">
+                        <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Consignación">Consignación</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="Nequi / Daviplata">Nequi / Daviplata</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="signatures">
+                <div class="sig-line">
+                    <strong>Firma y Sello Entidad</strong><br>
+                    Elaborado por: ______________________
+                </div>
+                <div class="sig-line">
+                    <strong>Firma y C.C. / NIT Quien Entrega</strong><br>
+                    Recibí conforme
+                </div>
+            </div>
+
+            <div class="actions no-print">
+                <button type="button" class="btn-secondary" onclick="limpiarFormulario()">Nuevo / Limpiar</button>
+                <button type="button" class="btn-secondary" onclick="window.print()">Solo Imprimir / PDF</button>
+                <button type="submit" class="btn-primary" id="btnGuardar">💾 Guardar en Supabase y Generar PDF</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- HISTORIAL DE RECIBOS EN SUPABASE -->
+    <div class="history-section no-print">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin:0; color: var(--primary);">Últimos Recibos Registrados (Supabase)</h3>
+            <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" onclick="cargarHistorial()">↻ Actualizar</button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th>Fecha</th>
+                        <th>Recibido de</th>
+                        <th>CC/NIT</th>
+                        <th>Concepto</th>
+                        <th>Valor COP</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaHistorial">
+                    <tr><td colspan="7" style="text-align:center; color:#64748b;">Conecta tu URL y Anon Key de Supabase para visualizar registros.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. CONFIGURACIÓN DE SUPABASE (REEMPLAZAR)
+    // ==========================================
+    const SUPABASE_URL = 'https://lgbqnlwkeosyjvfwhomb.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnYnFubHdrZW9zeWp2Zndob21iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzE3MTAsImV4cCI6MjA5NTI0NzcxMH0.YBKF5gEUttY2yYcaDw68J_SoIOefjVxzVaMiDyCpgQc';
+
+    let supabaseClient = null;
+    if (SUPABASE_URL !== 'https://TU-PROYECTO.supabase.co') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        document.getElementById('configBanner').style.display = 'none';
+    }
+
+    // Inicializar fecha actual
+    document.getElementById('fecha').valueAsDate = new Date();
+
+    // ==========================================
+    // 2. CONVERSOR DE NÚMEROS A LETRAS (COP)
+    // ==========================================
+    function Unidades(num) {
+        switch(num) {
+            case 1: return 'UN';
+            case 2: return 'DOS';
+            case 3: return 'TRES';
+            case 4: return 'CUATRO';
+            case 5: return 'CINCO';
+            case 6: return 'SEIS';
+            case 7: return 'SIETE';
+            case 8: return 'OCHO';
+            case 9: return 'NUEVE';
+        }
+        return '';
+    }
+
+    function Decenas(num) {
+        let decena = Math.floor(num / 10);
+        let unidad = num - (decena * 10);
+        switch(decena) {
+            case 1:
+                switch(unidad) {
+                    case 0: return 'DIEZ';
+                    case 1: return 'ONCE';
+                    case 2: return 'DOCE';
+                    case 3: return 'TRECE';
+                    case 4: return 'CATORCE';
+                    case 5: return 'QUINCE';
+                    default: return 'DIECI' + Unidades(unidad);
+                }
+            case 2:
+                return unidad === 0 ? 'VEINTE' : 'VEINTI' + Unidades(unidad);
+            case 3: return DecenasY('TREINTA', unidad);
+            case 4: return DecenasY('CUARENTA', unidad);
+            case 5: return DecenasY('CINCUENTA', unidad);
+            case 6: return DecenasY('SESENTA', unidad);
+            case 7: return DecenasY('SETENTA', unidad);
+            case 8: return DecenasY('OCHENTA', unidad);
+            case 9: return DecenasY('NOVENTA', unidad);
+            case 0: return Unidades(unidad);
+        }
+    }
+
+    function DecenasY(strSin, numUnidades) {
+        return numUnidades > 0 ? strSin + ' Y ' + Unidades(numUnidades) : strSin;
+    }
+
+    function Centenas(num) {
+        let centenas = Math.floor(num / 100);
+        let decenas = num - (centenas * 100);
+        switch(centenas) {
+            case 1:
+                return decenas > 0 ? 'CIENTO ' + Decenas(decenas) : 'CIEN';
+            case 2: return 'DOSCIENTOS ' + Decenas(decenas);
+            case 3: return 'TRESCIENTOS ' + Decenas(decenas);
+            case 4: return 'CUATROCIENTOS ' + Decenas(decenas);
+            case 5: return 'QUINIENTOS ' + Decenas(decenas);
+            case 6: return 'SEISCIENTOS ' + Decenas(decenas);
+            case 7: return 'SETECIENTOS ' + Decenas(decenas);
+            case 8: return 'OCHOCIENTOS ' + Decenas(decenas);
+            case 9: return 'NOVECIENTOS ' + Decenas(decenas);
+        }
+        return Decenas(decenas);
+    }
+
+    function Seccion(num, divisor, strSingular, strPlural) {
+        let cientos = Math.floor(num / divisor);
+        let resto = num - (cientos * divisor);
+        let letras = '';
+        if (cientos > 0) {
+            letras = cientos > 1 ? Centenas(cientos) + ' ' + strPlural : strSingular;
+        }
+        if (resto > 0) letras += '';
+        return letras;
+    }
+
+    function Miles(num) {
+        let divisor = 1000;
+        let cientos = Math.floor(num / divisor);
+        let resto = num - (cientos * divisor);
+        let strMiles = Seccion(num, divisor, 'UN MIL', 'MIL');
+        let strCentenas = Centenas(resto);
+        return strMiles === '' ? strCentenas : (strMiles + ' ' + strCentenas).trim();
+    }
+
+    function Millones(num) {
+        let divisor = 1000000;
+        let cientos = Math.floor(num / divisor);
+        let resto = num - (cientos * divisor);
+        let strMillones = Seccion(num, divisor, 'UN MILLON DE', 'MILLONES DE');
+        if (resto > 0 && cientos > 0) {
+            strMillones = Seccion(num, divisor, 'UN MILLON', 'MILLONES');
+        }
+        let strMiles = Miles(resto);
+        return strMillones === '' ? strMiles : (strMillones + ' ' + strMiles).trim();
+    }
+
+    function numeroALetras(num) {
+        let enteros = Math.floor(num);
+        if (enteros === 0) return 'CERO PESOS M/CTE';
+        if (enteros === 1) return 'UN PESO M/CTE';
+        return Millones(enteros) + ' PESOS M/CTE';
+    }
+
+    function actualizarValorLetras() {
+        const val = parseFloat(document.getElementById('valorCop').value) || 0;
+        document.getElementById('valorLetras').value = numeroALetras(val);
+    }
+
+    // ==========================================
+    // 3. UTILIDADES DE INTERFAZ Y LOGO
+    // ==========================================
+    function formatearNombrePropio(input) {
+        input.value = input.value
+            .toLowerCase()
+            .replace(/(?:^|\s)\S/g, a => a.toUpperCase());
+    }
+
+    function cargarLogo(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('logoPreview');
+                img.src = e.target.result;
+                img.style.display = 'block';
+                document.getElementById('logoPlaceholder').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('reciboForm').reset();
+        document.getElementById('ciudad').value = 'Cali';
+        document.getElementById('fecha').valueAsDate = new Date();
+        document.getElementById('valorLetras').value = '';
+        obtenerSiguienteConsecutivo();
+    }
+
+    // ==========================================
+    // 4. OPERACIONES CON SUPABASE
+    // ==========================================
+    async function obtenerSiguienteConsecutivo() {
+        if (!supabaseClient) return;
+        const { data, error } = await supabaseClient
+            .from('recibos_caja')
+            .select('consecutivo')
+            .order('consecutivo', { ascending: false })
+            .limit(1);
+
+        if (!error && data) {
+            const siguiente = data.length > 0 ? data[0].consecutivo + 1 : 1;
+            document.getElementById('numeroRecibo').textContent = 'N° ' + String(siguiente).padStart(4, '0');
+        }
+    }
+
+    document.getElementById('reciboForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const payload = {
+            ciudad: document.getElementById('ciudad').value.trim(),
+            fecha: document.getElementById('fecha').value,
+            valor_cop: parseFloat(document.getElementById('valorCop').value),
+            valor_letras: document.getElementById('valorLetras').value,
+            recibido_de: document.getElementById('recibidoDe').value.trim(),
+            cc_nit: document.getElementById('ccNit').value.trim(),
+            concepto: document.getElementById('concepto').value.trim(),
+            metodo_pago: document.getElementById('metodoPago').value
+        };
+
+        if (!supabaseClient) {
+            alert('Aún no has configurado la URL y Anon Key de Supabase. Se abrirá la vista de impresión local.');
+            window.print();
+            return;
+        }
+
+        const btn = document.getElementById('btnGuardar');
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+
+        const { data, error } = await supabaseClient
+            .from('recibos_caja')
+            .insert([payload])
+            .select();
+
+        btn.disabled = false;
+        btn.textContent = '💾 Guardar en Supabase y Generar PDF';
+
+        if (error) {
+            alert('Error al guardar en Supabase: ' + error.message);
+            return;
+        }
+
+        if (data && data.length > 0) {
+            const consecutivoReal = String(data[0].consecutivo).padStart(4, '0');
+            document.getElementById('numeroRecibo').textContent = 'N° ' + consecutivoReal;
+            await cargarHistorial();
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+    });
+
+    async function cargarHistorial() {
+        if (!supabaseClient) return;
+        const { data, error } = await supabaseClient
+            .from('recibos_caja')
+            .select('*')
+            .order('consecutivo', { ascending: false })
+            .limit(10);
+
+        if (error) return;
+
+        const tbody = document.getElementById('tablaHistorial');
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay recibos registrados aún.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = data.map(r => `
+            <tr>
+                <td><strong>#${String(r.consecutivo).padStart(4, '0')}</strong></td>
+                <td>${r.fecha}</td>
+                <td>${r.recibido_de}</td>
+                <td>${r.cc_nit}</td>
+                <td>${r.concepto.substring(0, 35)}${r.concepto.length > 35 ? '...' : ''}</td>
+                <td>$${Number(r.valor_cop).toLocaleString('es-CO')}</td>
+                <td><button type="button" class="btn-secondary" style="padding:4px 8px; font-size:0.8rem;" onclick='reimprimir(${JSON.stringify(r)})'>PDF</button></td>
+            </tr>
+        `).join('');
+    }
+
+    function reimprimir(recibo) {
+        document.getElementById('numeroRecibo').textContent = 'N° ' + String(recibo.consecutivo).padStart(4, '0');
+        document.getElementById('ciudad').value = recibo.ciudad;
+        document.getElementById('fecha').value = recibo.fecha;
+        document.getElementById('valorCop').value = recibo.valor_cop;
+        document.getElementById('valorLetras').value = recibo.valor_letras;
+        document.getElementById('recibidoDe').value = recibo.recibido_de;
+        document.getElementById('ccNit').value = recibo.cc_nit;
+        document.getElementById('concepto').value = recibo.concepto;
+        document.getElementById('metodoPago').value = recibo.metodo_pago || 'Transferencia Bancaria';
+        window.print();
+    }
+
+    // Cargar datos al iniciar
+    if (supabaseClient) {
+        obtenerSiguienteConsecutivo();
+        cargarHistorial();
+    }
+</script>
+</body>
+</html>
